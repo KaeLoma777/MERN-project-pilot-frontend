@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useContext } from "react";
 // This imports our AuthContext to get/set the current user and token globally
 import AuthContext from "../context/AuthContext.jsx";
+import { Link } from "react-router-dom";
 
 // This function is our LoginPage component — it controls everything the user sees on the login page
 function LoginPage() {
@@ -74,6 +75,11 @@ function LoginPage() {
                 />
                 <button type="submit">Login</button>
             </form>
+
+            {/* This will handle the Register button, if it's a new user */}
+            <p>
+                New here? <Link to="/register">Register</Link>
+            </p>
         </div>
     );
 }

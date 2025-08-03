@@ -26,7 +26,7 @@ function RegisterPage() {
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({name, email, password}), //This sends name, email and password as JSON
+                body: JSON.stringify({ name, email, password }), //This sends name, email and password as JSON
             });
 
             const data = await res.json(); //This converts the response to a JS object
@@ -43,7 +43,31 @@ function RegisterPage() {
         }
 
     }
+
+    return (
+        <div style={{ padding: "2rem", maxWidth: "400px", margin: "0 auto" }}>
+            <h2>Register</h2>
+
+            {/* This form will run handleRegister when the register form is submitted */}
+            <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+
+                {/* This will hold the input field for name */}
+                <input type="text" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+
+                {/* This will hold the input field for email */}
+                <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+
+                {/* This will hold the input for password */}
+                <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+
+                {/* This will be the button that submits the form for register */}
+                <button type="submit">Register</button>
+            </form>
+        </div>
+    );
+
 };
+
 
 //This line allows other files to import and use RegisterPage
 export default RegisterPage;
