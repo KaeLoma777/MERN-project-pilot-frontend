@@ -45,24 +45,26 @@ function RegisterPage() {
     }
 
     return (
-        <div style={{ padding: "2rem", maxWidth: "400px", margin: "0 auto" }}>
-            <h2>Register</h2>
+        <div className="form-page-container">
+            <div className="form-box">
+            <h2 className="form-title">Register</h2>
 
             {/* This form will run handleRegister when the register form is submitted */}
-            <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form onSubmit={handleRegister} className="form">
 
                 {/* This will hold the input field for name */}
-                <input type="text" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+                <input type="text" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} className="form-input" />
 
                 {/* This will hold the input field for email */}
-                <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="form-input" />
 
                 {/* This will hold the input for password */}
-                <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="form-input" />
 
                 {/* This will be the button that submits the form for register */}
-                <button type="submit">Register</button>
+                <button type="submit" className="form-button">Register</button>
             </form>
+            </div>
         </div>
     );
 

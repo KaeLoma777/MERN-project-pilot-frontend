@@ -71,37 +71,44 @@ function DashboardPage() {
     }, [token]); // Dependency array tells React to re-run this effect if 'token' changes
 
     //This returns the dashboard content that will show on the user's screen
-    return (
-        <div>
-            <h2>Welcome to your Dashboard</h2>
+    return ( 
+        <div className="dashboard-container">
+
+            <div className="dashboard-box">
+            <h2 className="dashboard-title">Welcome to your Dashboard</h2>
 
             {/*This conditional checks if the user exists */}
             {/*If yes, it will show their name or email. If not, it will show a loading message. */}
             {user ? (
-                <p>Hello, {user.name || user.email}!</p> /* shows a name if it exists, if not, shows email */
+                <p className="user-greeting">Hello, <span className="bold-name"> {user.name || user.email}</span>!
+                </p> /* shows a name if it exists, if not, shows email */
             ) : (
-                <p>Loading user info...</p> /*this shows when user info is still loading and not yet available */
+                <p className="muted-text">Loading user info...</p> /*this shows when user info is still loading and not yet available */
             )}
 
             {/*This button logs the user out and sends them back to the login page */}
-            <button onClick={handleLogout}>Logout</button>
 
-            <h3>Your Projects</h3>
+            <div className="logout-wrapper">
+            <button onClick={handleLogout} className="logout-button">Logout</button>
+            </div>
+
+            <h3 className="section-title">Your Projects</h3>
 
             {/* This is the client-side routing lets us switch between pages (Login, Register, etc.) without reloading the browser */}
             {loading ? (
-                <p>loading projects...</p> /*this will display while we wait for API response*/
+                <p className="muted-text">loading projects...</p> /*this will display while we wait for API response*/
             ) : projects.length > 0 ? (
                 //if the project exists, render a list of project names
-                <ul>
+                <ul className="project-list">
                     {projects.map((project) => (
                         //Each list item must have a unique key (project._id here)
-                        <li key={project._id}>{project.name}</li>
+                        <li key={project._id} className="project-item">{project.name}</li>
                     ))}
                 </ul>
             ) : (
-                <p>No projects found.</p> /*shows if the user has no projects*/
+                <p className="muted-text">No projects found.</p> /*shows if the user has no projects*/
             )}
+            </div>
         </div>
     );
 }

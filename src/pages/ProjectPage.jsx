@@ -51,15 +51,17 @@ function ProjectPage() {
     }, [projectid, token]);
 
     return (
-        <div>
-            {loading && <p>Loading project...</p>} {/*this will show if the project is still loading */}
-            {error && <p>Error: {error}</p>} {/* this shows if there was an error during fetch */}
+        <div className="project-page-container">
+            <div className="project-box">
+            {loading && <p className="muted-text">Loading project...</p>} {/*this will show if the project is still loading */}
+            {error && <p className="error-text">Error: {error}</p>} {/* this shows if there was an error during fetch */}
             {project && ( /*this shows if fetching the project was successful */
                 <>
-                <h2>{project.name}</h2> {/* this displays the project title */}
-                <p>{project.description}</p> {/* this displays the project description */}
+                <h2 className="project-title">{project.name}</h2> {/* this displays the project title */}
+                <p className="project-description">{project.description}</p> {/* this displays the project description */}
                 </>
             )}
+            </div>
         </div>
     );
 

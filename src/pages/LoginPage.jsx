@@ -58,28 +58,34 @@ function LoginPage() {
 
     // This return shows the UI: a simple form for email and password inputs with a login button
     return (
-        <div>
-            <h2>Login</h2>
-            <form onSubmit={handleLogin}>
+        <div className="login-container">
+            <div className="login-box">
+
+            <h2 className="login-title">Login</h2>
+
+            <form onSubmit={handleLogin} className="login-form">
                 <input
                     type="email"
                     placeholder="Email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)} // Update email state as user types
+                    onChange={(e) => setEmail(e.target.value)} className="login-input"// Update email state as user types
+                    
                 />
                 <input
                     type="password"
                     placeholder="Password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)} // Update password state as user types
+                    onChange={(e) => setPassword(e.target.value)} className="login-input"// Update password state as user types
+                
                 />
-                <button type="submit">Login</button>
+                <button type="submit" className="login-button">Login</button>
             </form>
 
             {/* This will handle the Register button, if it's a new user */}
-            <p>
+            <p className="register-text">
                 New here? <Link to="/register">Register</Link>
             </p>
+            </div>
         </div>
     );
 }
