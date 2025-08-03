@@ -22,6 +22,19 @@ function DashboardPage() {
     //This is another state to keep track of whether we are currently loading data (Boolean: T/F)
     const [loading, setLoading] = useState(true);
 
+    //This line will show loading when we're creating a project
+    const [creating, setCreating] = useState(false);
+
+    //This will show errors when we're fetching or creating projects
+    const [error, setError] = useState(null);
+
+    //This will show use the form to create projects
+    const [showCreateForm, setShowCreateForm] = useState(false);
+
+    //This will track our new project form inputs
+    const [newProjectName, setNewProjectName] = useState("");
+    const [newProjectDescription, setNewProjectDescription] = useState("");
+
     //This function will run when the user clicks the logout button
     //It also clears the user/token info and sends user back to the login page
     const handleLogout = () => {
@@ -70,48 +83,122 @@ function DashboardPage() {
         }
     }, [token]); // Dependency array tells React to re-run this effect if 'token' changes
 
+    //This line handles new project submission form
+    const handleCreateProject = async (e) => {
+        e.preventDefault(); //This will prevent form default submit reload
+        setCreating(true);
+        setError(null);
+
+        try {
+            const res = await fetch("http://localhost:5000/api/projects", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`, //include token for auth
+                },
+                body: JSON.stringify({
+                    name: newProjectName,
+                    description: newProjectDescription,
+                }),
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.message || "Failed to create project");
+            }
+
+            const createdProject = await res.json();
+
+            //Add new project to state list to update UI instantly
+            setProjects((prev) => [...prev, createdProject]);
+
+            //Reset form fields
+            setNewProjectName("");
+            setNewProjectDescription("");
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setCreating(false);
+        }
+    };
+
     //This returns the dashboard content that will show on the user's screen
-    return ( 
+    return (
         <div className="dashboard-container">
-
             <div className="dashboard-box">
-            <h2 className="dashboard-title">Welcome to your Dashboard</h2>
+                <h2 className="dashboard-title">Welcome to your Dashboard</h2>
 
-            {/*This conditional checks if the user exists */}
-            {/*If yes, it will show their name or email. If not, it will show a loading message. */}
-            {user ? (
-                <p className="user-greeting">Hello, <span className="bold-name"> {user.name || user.email}</span>!
-                </p> /* shows a name if it exists, if not, shows email */
-            ) : (
-                <p className="muted-text">Loading user info...</p> /*this shows when user info is still loading and not yet available */
-            )}
+                {user ? (
+                    <p className="user-greeting">
+                        Hello, <span className="bold-name">{user.name || user.email}</span>!
+                    </p>
+                ) : (
+                    <p className="muted-text">Loading user info...</p>
+                )}
 
-            {/*This button logs the user out and sends them back to the login page */}
+                <div className="logout-wrapper">
+                    <button onClick={handleLogout} className="logout-button">
+                        Logout
+                    </button>
+                </div>
 
-            <div className="logout-wrapper">
-            <button onClick={handleLogout} className="logout-button">Logout</button>
-            </div>
+                <h3 className="section-title">Your Projects</h3>
 
-            <h3 className="section-title">Your Projects</h3>
+                <button
+                    onClick={() => setShowCreateForm((show) => !show)}
+                    className="form-button"
+                >
+                    {showCreateForm ? "Cancel" : "New Project"}
+                </button>
 
-            {/* This is the client-side routing lets us switch between pages (Login, Register, etc.) without reloading the browser */}
-            {loading ? (
-                <p className="muted-text">loading projects...</p> /*this will display while we wait for API response*/
-            ) : projects.length > 0 ? (
-                //if the project exists, render a list of project names
-                <ul className="project-list">
-                    {projects.map((project) => (
-                        //Each list item must have a unique key (project._id here)
-                        <li key={project._id} className="project-item">{project.name}</li>
-                    ))}
-                </ul>
-            ) : (
-                <p className="muted-text">No projects found.</p> /*shows if the user has no projects*/
-            )}
+                {/* ✅ Corrected section starts here */}
+                {showCreateForm && (
+                    <>
+                        <form onSubmit={handleCreateProject} className="form">
+                            <input
+                                type="text"
+                                placeholder="Project Name"
+                                value={newProjectName}
+                                onChange={(e) => setNewProjectName(e.target.value)}
+                                className="form-input"
+                                required
+                                disabled={creating}
+                            />
+                            <textarea
+                                placeholder="Project Description"
+                                value={newProjectDescription}
+                                onChange={(e) => setNewProjectDescription(e.target.value)}
+                                className="form-input"
+                                rows={3}
+                                disabled={creating}
+                            />
+                            <button type="submit" className="form-button" disabled={creating}>
+                                {creating ? "Creating..." : "Create Project"}
+                            </button>
+                        </form>
+
+                        {error && <p className="muted-text error-text">{error}</p>}
+                    </>
+                )}
+
+                {/* This is the client-side routing lets us switch between pages (Login, Register, etc.) without reloading the browser */}
+                {loading ? (
+                    <p className="muted-text">loading projects...</p> /*this will display while we wait for API response*/
+                ) : projects.length > 0 ? (
+                    //if the project exists, render a list of project names
+                    <ul className="project-list">
+                        {projects.map((project) => (
+                            //Each list item must have a unique key (project._id here)
+                            <li key={project._id} className="project-item">{project.name}</li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="muted-text">No projects found.</p> /*shows if the user has no projects*/
+                )}
             </div>
         </div>
-    );
-}
+    )
+};
 
 //This line makes the component available to use in App.jsx
 export default DashboardPage;
