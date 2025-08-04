@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 
 //This function is the component that will display the dashboard
 function DashboardPage() {
-    //This will distructure the user's info, JWT token, and logout function from AuthContex
+    //This will destructure the user's info, JWT token, and logout function from AuthContext
     //It will also let us know who is logged in, gets their token for API calls, and log out if needed
     const { user, token, logout } = useContext(AuthContext);
 
@@ -25,15 +25,20 @@ function DashboardPage() {
     //This line will show loading when we're creating a project
     const [creating, setCreating] = useState(false);
 
-    //This will show errors when we're fetching or creating projects
+    //This will show errors when we're fetching, creating or updating projects
     const [error, setError] = useState(null);
 
-    //This will show use the form to create projects
+    //This will show/hide the form to create new projects
     const [showCreateForm, setShowCreateForm] = useState(false);
 
-    //This will track our new project form inputs
+    //These will track our new project form inputs
     const [newProjectName, setNewProjectName] = useState("");
     const [newProjectDescription, setNewProjectDescription] = useState("");
+
+    //These will track which project is currently being edited
+    const [editingProjectId, setEditingProjectId] = useState(null);
+    const [editProjectName, setEditProjectName] = useState("");
+    const [editProjectDescription, setEditProjectDescription] = useState("");
 
     //This function will run when the user clicks the logout button
     //It also clears the user/token info and sends user back to the login page
@@ -42,50 +47,40 @@ function DashboardPage() {
         navigate("/login"); //redirects the user to login page
     };
 
-    //useEffect hook will run after the comoponent loads and whenever the token changes
+    //useEffect hook will run after the component loads and whenever the token changes
     useEffect(() => {
-        //Define an async function inside useEffect so we can use await
+        //This function fetches projects from the backend API
         const fetchProjects = async () => {
             try {
-                //This will send a GET request to backend to get a list of projects for the logged in user
-                //We include the JWT token in the authorization header for secure access
                 const res = await fetch('http://localhost:5000/api/projects', {
                     headers: {
-                        Authorization: `Bearer ${token}`, // `Bearer` prefix is standard for JWT auth
+                        Authorization: `Bearer ${token}`,
                     },
                 });
 
-                //If the response is not ok (status code is not 200), we throw an error
                 if (!res.ok) {
                     throw new Error("Failed to fetch projects");
                 }
 
-                //This will convert the JSON response from the backend into a JS object/array
                 const data = await res.json();
-
-                //This saves the list of projects into our projects state variable
                 setProjects(data);
-
-                //Once we get the data, we turn off the loading indicator
                 setLoading(false);
             } catch (err) {
-                //If there's an error anywhere in the process above, log it to console
                 console.error("Error fetching projects:", err);
-
-                //This will also turn off loading so the UI doesn't stay stuck on loading the message
                 setLoading(false);
+                setError("Failed to fetch projects");
             }
         };
 
-        // Only fetch projects if we have a valid JWT token (user is logged in)
+        // Only fetch if token exists
         if (token) {
-            fetchProjects(); // Call the async function to get projects from backend
+            fetchProjects();
         }
-    }, [token]); // Dependency array tells React to re-run this effect if 'token' changes
+    }, [token]);
 
-    //This line handles new project submission form
+    //This handles the new project submission form
     const handleCreateProject = async (e) => {
-        e.preventDefault(); //This will prevent form default submit reload
+        e.preventDefault(); //Prevent full page reload
         setCreating(true);
         setError(null);
 
@@ -94,7 +89,7 @@ function DashboardPage() {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`, //include token for auth
+                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify({
                     name: newProjectName,
@@ -108,11 +103,7 @@ function DashboardPage() {
             }
 
             const createdProject = await res.json();
-
-            //Add new project to state list to update UI instantly
-            setProjects((prev) => [...prev, createdProject]);
-
-            //Reset form fields
+            setProjects((prev) => [...prev, createdProject]); //Add to existing list
             setNewProjectName("");
             setNewProjectDescription("");
         } catch (err) {
@@ -122,12 +113,75 @@ function DashboardPage() {
         }
     };
 
+    //This function handles deleting a project
+    const handleDeleteProject = async (projectId) => {
+        setError(null);
+        try {
+            const res = await fetch(`http://localhost:5000/api/projects/${projectId}`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.message || "Failed to delete project");
+            }
+
+            //Filter out the deleted project from local state
+            setProjects((prev) => prev.filter((project) => project._id !== projectId));
+        } catch (err) {
+            console.error("Error deleting project:", err);
+            setError(err.message);
+        }
+    };
+
+    //This function handles updating a project when 'Save' is clicked
+    const handleUpdateProject = async (e, projectId) => {
+        e.preventDefault(); //Prevent form reload
+        setError(null);
+
+        try {
+            const res = await fetch(`http://localhost:5000/api/projects/${projectId}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    name: editProjectName,
+                    description: editProjectDescription,
+                }),
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.message || "Failed to update project");
+            }
+
+            const updatedProject = await res.json();
+            setProjects((prev) =>
+                prev.map((p) => (p._id === projectId ? updatedProject : p))
+            );
+
+            //Reset editing state
+            setEditingProjectId(null);
+            setEditProjectName("");
+            setEditProjectDescription("");
+        } catch (err) {
+            console.error("Error updating project:", err);
+            setError(err.message);
+        }
+    };
+
     //This returns the dashboard content that will show on the user's screen
     return (
         <div className="dashboard-container">
             <div className="dashboard-box">
                 <h2 className="dashboard-title">Welcome to your Dashboard</h2>
 
+                {/* Display user info or loading state */}
                 {user ? (
                     <p className="user-greeting">
                         Hello, <span className="bold-name">{user.name || user.email}</span>!
@@ -136,69 +190,104 @@ function DashboardPage() {
                     <p className="muted-text">Loading user info...</p>
                 )}
 
+                {/* Logout button */}
                 <div className="logout-wrapper">
-                    <button onClick={handleLogout} className="logout-button">
-                        Logout
-                    </button>
+                    <button onClick={handleLogout} className="logout-button">Logout</button>
                 </div>
 
                 <h3 className="section-title">Your Projects</h3>
 
-                <button
-                    onClick={() => setShowCreateForm((show) => !show)}
-                    className="form-button"
-                >
+                {/* Toggle show/hide form */}
+                <button onClick={() => setShowCreateForm(!showCreateForm)} className="form-button">
                     {showCreateForm ? "Cancel" : "New Project"}
                 </button>
 
-                {/* ✅ Corrected section starts here */}
+                {/* Form to create a new project */}
                 {showCreateForm && (
-                    <>
-                        <form onSubmit={handleCreateProject} className="form">
-                            <input
-                                type="text"
-                                placeholder="Project Name"
-                                value={newProjectName}
-                                onChange={(e) => setNewProjectName(e.target.value)}
-                                className="form-input"
-                                required
-                                disabled={creating}
-                            />
-                            <textarea
-                                placeholder="Project Description"
-                                value={newProjectDescription}
-                                onChange={(e) => setNewProjectDescription(e.target.value)}
-                                className="form-input"
-                                rows={3}
-                                disabled={creating}
-                            />
-                            <button type="submit" className="form-button" disabled={creating}>
-                                {creating ? "Creating..." : "Create Project"}
-                            </button>
-                        </form>
-
-                        {error && <p className="muted-text error-text">{error}</p>}
-                    </>
+                    <form onSubmit={handleCreateProject} className="form">
+                        <input
+                            type="text"
+                            placeholder="Project Name"
+                            value={newProjectName}
+                            onChange={(e) => setNewProjectName(e.target.value)}
+                            className="form-input"
+                            required
+                            disabled={creating}
+                        />
+                        <textarea
+                            placeholder="Project Description"
+                            value={newProjectDescription}
+                            onChange={(e) => setNewProjectDescription(e.target.value)}
+                            className="form-input"
+                            rows={3}
+                            disabled={creating}
+                        />
+                        <button type="submit" className="form-button" disabled={creating}>
+                            {creating ? "Creating..." : "Create Project"}
+                        </button>
+                    </form>
                 )}
 
-                {/* This is the client-side routing lets us switch between pages (Login, Register, etc.) without reloading the browser */}
+                {/* Show error message if exists */}
+                {error && <p className="muted-text error-text">{error}</p>}
+
+                {/* Show loading, project list, or fallback */}
                 {loading ? (
-                    <p className="muted-text">loading projects...</p> /*this will display while we wait for API response*/
+                    <p className="muted-text">Loading projects...</p>
                 ) : projects.length > 0 ? (
-                    //if the project exists, render a list of project names
                     <ul className="project-list">
                         {projects.map((project) => (
-                            //Each list item must have a unique key (project._id here)
-                            <li key={project._id} className="project-item">{project.name}</li>
+                            <li key={project._id} className="project-item">
+                                {editingProjectId === project._id ? (
+                                    // If editing, show update form
+                                    <form onSubmit={(e) => handleUpdateProject(e, project._id)} className="form">
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            value={editProjectName}
+                                            onChange={(e) => setEditProjectName(e.target.value)}
+                                            required
+                                        />
+                                        <textarea
+                                            className="form-input"
+                                            rows={3}
+                                            value={editProjectDescription}
+                                            onChange={(e) => setEditProjectDescription(e.target.value)}
+                                            required
+                                        />
+                                        <button type="submit" className="form-button">Save</button>
+                                        <button type="button" className="form-button cancel-button" onClick={() => setEditingProjectId(null)}>Cancel</button>
+                                    </form>
+                                ) : (
+                                    // If not editing, show normal project info with Edit/Delete
+                                    <div className="project-header">
+                                        <span>{project.name}</span>
+                                        <div>
+                                            <button
+                                                className="edit-button"
+                                                onClick={() => {
+                                                    setEditingProjectId(project._id);
+                                                    setEditProjectName(project.name);
+                                                    setEditProjectDescription(project.description);
+                                                }}
+                                            >Edit</button>
+                                            <button
+                                                onClick={() => handleDeleteProject(project._id)}
+                                                className="delete-button"
+                                            >Delete</button>
+                                        </div>
+                                    </div>
+                                )}
+                            </li>
                         ))}
                     </ul>
                 ) : (
-                    <p className="muted-text">No projects found.</p> /*shows if the user has no projects*/
+                    <p className="muted-text">No projects found.</p>
                 )}
             </div>
         </div>
-    )
-};
+    );
+}
 
 //This line makes the component available to use in App.jsx
 export default DashboardPage;
